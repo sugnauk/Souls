@@ -1,0 +1,103 @@
+name: Build playable game
+
+# Every push to main builds the game in Godot, publishes the browser version
+# to GitHub Pages, and attaches Windows and Linux downloads to the "latest" release.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # update the "latest" release with downloads
+  pages: write      # publish the browser build
+  id-token: write   # required by GitHub Pages deployments
+
+concurrency:
+  group: build-and-deploy
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.4.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-bin
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d ~/godot-bin
+          mv ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
+          chmod +x ~/godot-bin/godot
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+
+      - name: Import project
+        run: timeout 300 ~/godot-bin/godot --headless --editor --quit || true
+
+      - name: Export Web, Windows and Linux
+        run: |
+          out="$RUNNER_TEMP/build"
+          mkdir -p "$out/web" "$out/windows" "$out/linux"
+          ~/godot-bin/godot --headless --export-release "Web" "$out/web/index.html"
+          ~/godot-bin/godot --headless --export-release "Windows" "$out/windows/TenThousandSunsets.exe"
+          ~/godot-bin/godot --headless --export-release "Linux" "$out/linux/TenThousandSunsets.x86_64"
+          test -f "$out/web/index.html"
+          test -f "$out/windows/TenThousandSunsets.exe"
+          test -f "$out/linux/TenThousandSunsets.x86_64"
+          (cd "$out/windows" && zip -qr "$out/TenThousandSunsets-Windows.zip" .)
+          (cd "$out/linux" && chmod +x TenThousandSunsets.x86_64 && zip -qr "$out/TenThousandSunsets-Linux.zip" .)
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      - name: Upload browser build for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.OUT }}/web
+
+      - name: Upload desktop builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-builds
+          path: |
+            ${{ env.OUT }}/TenThousandSunsets-Windows.zip
+            ${{ env.OUT }}/TenThousandSunsets-Linux.zip
+
+      - name: Publish downloads to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest \
+            "$OUT/TenThousandSunsets-Windows.zip" \
+            "$OUT/TenThousandSunsets-Linux.zip" \
+            --title "Latest playable build" \
+            --notes "Built automatically from ${GITHUB_SHA::7}. Play in the browser: https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" \
+            --target "$GITHUB_SHA" \
+            --prerelease
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
