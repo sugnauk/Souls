@@ -312,7 +312,7 @@ func _build_level() -> void:
 
 	# Ground and the path (the path is a thick slab, not a flat plane, so it never flickers)
 	_block(Vector3(90, 1, 90), Vector3(0, -0.5, 0), Color(0.42, 0.46, 0.2))
-	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.88, 0.74, 0.54))
+	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.74, 0.6, 0.38))
 
 	# Torii gate
 	_block(Vector3(0.45, 5.2, 0.45), Vector3(-2.3, 2.6, -2), verm)
