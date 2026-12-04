@@ -72,6 +72,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--showcase="):
 			showcase_dir = a.trim_prefix("--showcase=")
+			Engine.max_physics_steps_per_frame = 1   # one game step per drawn frame, so shots land on time
 			DirAccess.make_dir_recursive_absolute(showcase_dir)
 
 
@@ -221,8 +222,10 @@ func _setup_world() -> void:
 	sm.sun_angle_max = 25.0
 	sky.sky_material = sm
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.7
+	# Shade is filled with cool indigo light: the art direction's rule that blue means safety.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.44, 0.44, 0.72)
+	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -232,8 +235,8 @@ func _setup_world() -> void:
 	env.fog_sun_scatter = 0.4
 	# Volumetric fog is what turns the low sun into visible beams through the tree, gate and walls.
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.011
-	env.volumetric_fog_albedo = Color(1.0, 0.82, 0.62)
+	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_albedo = Color(1.0, 0.88, 0.74)
 	env.volumetric_fog_anisotropy = 0.6
 	env.volumetric_fog_length = 64.0
 	var we := WorldEnvironment.new()
@@ -308,8 +311,8 @@ func _build_level() -> void:
 	var verm := Color(0.85, 0.25, 0.12)
 
 	# Ground and the path (the path is a thick slab, not a flat plane, so it never flickers)
-	_block(Vector3(90, 1, 90), Vector3(0, -0.5, 0), Color(0.4, 0.4, 0.2))
-	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.78, 0.6, 0.4))
+	_block(Vector3(90, 1, 90), Vector3(0, -0.5, 0), Color(0.42, 0.46, 0.2))
+	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.88, 0.74, 0.54))
 
 	# Torii gate
 	_block(Vector3(0.45, 5.2, 0.45), Vector3(-2.3, 2.6, -2), verm)
@@ -431,10 +434,13 @@ func _build_night_visuals() -> void:
 	s.rings = 12
 	night_sphere.mesh = s
 	var m := StandardMaterial3D.new()
+	# Multiply blending darkens and tints everything inside the sphere: moonlight, not a bubble.
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = Color(0.25, 0.3, 0.9, 0.22)
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.no_depth_test = false
+	m.albedo_color = Color(0.42, 0.48, 1.0, 1.0)
 	night_sphere.material_override = m
 	night_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	night_sphere.visible = false
@@ -573,6 +579,7 @@ func _showcase_step() -> void:
 		_set_res(false)
 	elif f == 830:
 		_shot("09-overview-full-res")
+	elif f == 850:
 		cam.dist = 21.0
 		_set_res(true)
 	elif f == 1400:
