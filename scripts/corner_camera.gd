@@ -42,8 +42,8 @@ func _process(delta: float) -> void:
 			want_fov = 50.0
 		"rest":
 			var toward := Vector3(Game.sun_dir.x, 0, Game.sun_dir.z).normalized()
-			var p := target.global_position - toward * 4.0 + Vector3(0, 1.9, 0) + toward.cross(Vector3.UP) * 2.6
-			var look := target.global_position + toward * 14.0 + Vector3(0, 2.6, 0)
+			var p := target.global_position - toward * 5.8 + Vector3(0, 1.5, 0) + toward.cross(Vector3.UP) * 2.4
+			var look := target.global_position + toward * 12.0 + Vector3(0, 1.9, 0)
 			want_xf = Transform3D(Basis.looking_at(look - p, Vector3.UP), p)
 			want_fov = 46.0
 		_:
