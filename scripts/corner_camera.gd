@@ -6,7 +6,7 @@ const Game = preload("res://scripts/game.gd")
 
 var target: Node3D = null
 var dir := Vector3(-0.55, 1.0, 1.15).normalized()   # from the focus point toward the camera
-var dist := 17.0
+var dist := 21.0
 var focus := Vector3.ZERO
 
 

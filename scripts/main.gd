@@ -9,10 +9,10 @@ const HuskScript = preload("res://scripts/husk.gd")
 const CamScript = preload("res://scripts/corner_camera.gd")
 const HudScript = preload("res://scripts/hud.gd")
 
-const SUN_ELEVATION := 15.0   # degrees above the horizon: low, so shadows run long
+const SUN_ELEVATION := 24.0   # degrees above the horizon: low, so shadows run long
 
 var player   # the Night-Bearer
-var cam: Camera3D
+var cam   # the corner camera (untyped so the showcase can change its distance)
 var husks: Array = []
 var shrine_pos := Vector3(-11.5, 0, 12.5)
 var night_sphere: MeshInstance3D
@@ -21,6 +21,12 @@ var lock_marker: MeshInstance3D
 var event_text := ""
 var event_frames := 0
 var lo_res := true
+
+# Showcase mode: run with  -- --showcase=/some/folder  to play a scripted fight and save screenshots.
+var showcase_dir := ""
+var sc_frame := 0
+var sc_releases: Array = []
+var sc_telegraph_taken := false
 
 
 func _ready() -> void:
@@ -35,7 +41,7 @@ func _ready() -> void:
 	player = PlayerScript.new()
 	player.name = "NightBearer"
 	add_child(player)
-	player.global_position = Vector3(-9.5, 0.1, 14.5)
+	player.global_position = shrine_pos + Vector3(1.6, 0.1, 1.4)
 	player.spawn = player.global_position
 	player.rotation.y = PI * 0.75
 
@@ -63,11 +69,17 @@ func _ready() -> void:
 	layer.add_child(hud)
 
 	_set_res(true)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--showcase="):
+			showcase_dir = a.trim_prefix("--showcase=")
+			DirAccess.make_dir_recursive_absolute(showcase_dir)
 
 
 func _physics_process(_delta: float) -> void:
 	if Game.hitstop > 0:
 		Game.hitstop -= 1
+	if showcase_dir != "":
+		_showcase_step()
 
 
 func _process(_delta: float) -> void:
@@ -216,11 +228,11 @@ func _setup_world() -> void:
 	env.glow_intensity = 0.6
 	env.fog_enabled = true
 	env.fog_light_color = Color(1.0, 0.66, 0.42)
-	env.fog_density = 0.006
+	env.fog_density = 0.0025
 	env.fog_sun_scatter = 0.4
 	# Volumetric fog is what turns the low sun into visible beams through the tree, gate and walls.
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.025
+	env.volumetric_fog_density = 0.011
 	env.volumetric_fog_albedo = Color(1.0, 0.82, 0.62)
 	env.volumetric_fog_anisotropy = 0.6
 	env.volumetric_fog_length = 64.0
@@ -296,7 +308,7 @@ func _build_level() -> void:
 	var verm := Color(0.85, 0.25, 0.12)
 
 	# Ground and the path (the path is a thick slab, not a flat plane, so it never flickers)
-	_block(Vector3(90, 1, 90), Vector3(0, -0.5, 0), Color(0.49, 0.42, 0.21))
+	_block(Vector3(90, 1, 90), Vector3(0, -0.5, 0), Color(0.4, 0.4, 0.2))
 	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.78, 0.6, 0.4))
 
 	# Torii gate
@@ -307,7 +319,12 @@ func _build_level() -> void:
 	_block(Vector3(7.3, 0.22, 0.6), Vector3(0, 5.46, -2), Color(0.14, 0.1, 0.1))
 
 	# Great camphor tree. Its canopy has a hidden collider so it casts gameplay shade.
-	var tree := Vector3(-15, 0, 9)
+	# The tree stands toward the sun from the shrine, at exactly the distance where its canopy's
+	# long evening shadow lands on the shrine. That makes the Shade Shrine genuinely shaded.
+	var canopy_y := 7.5
+	var toward_sun := Vector3(Game.sun_dir.x, 0, Game.sun_dir.z).normalized()
+	var tree := shrine_pos + toward_sun * (canopy_y / tan(deg_to_rad(SUN_ELEVATION)))
+	tree.y = 0.0
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.7
 	trunk.bottom_radius = 1.1
@@ -315,7 +332,7 @@ func _build_level() -> void:
 	trunk.radial_segments = 6
 	_deco(trunk, tree + Vector3(0, 3.5, 0), Color(0.35, 0.23, 0.16))
 	_solid(Vector3(1.6, 7, 1.6), tree + Vector3(0, 3.5, 0))
-	var leaf_spots := [[0, 7.8, 0, 4.2], [3, 7.2, 1, 3.4], [-3, 7.4, -1, 3.2], [1, 9.6, -1, 3.0], [-1.5, 9.0, 2, 3.0], [2.5, 8.8, -2.5, 2.8]]
+	var leaf_spots := [[0, 7.5, 0, 4.8], [3.5, 7.0, 1.5, 3.8], [-3.5, 7.2, -1.5, 3.6], [1, 9.4, -1, 3.4], [-2, 8.8, 2.5, 3.4], [2.5, 8.6, -3, 3.2], [-1, 6.6, 3.5, 3.0]]
 	for i in leaf_spots.size():
 		var l: Array = leaf_spots[i]
 		var s := SphereMesh.new()
@@ -324,7 +341,7 @@ func _build_level() -> void:
 		s.radial_segments = 7
 		s.rings = 3
 		_deco(s, tree + Vector3(l[0], l[1], l[2]), Color(0.24, 0.36, 0.17) if i % 2 == 0 else Color(0.3, 0.42, 0.18), Vector3(0, i, 0))
-	_solid(Vector3(9, 3.2, 9), tree + Vector3(0, 8.2, 0))
+	_solid(Vector3(11, 3.5, 11), tree + Vector3(0, canopy_y, 0))
 	var rope := TorusMesh.new()
 	rope.inner_radius = 0.95
 	rope.outer_radius = 1.2
@@ -486,3 +503,85 @@ func _build_fake_beams() -> void:
 		var side := up.cross(Vector3.FORWARD).normalized()
 		var fwd := side.cross(up).normalized()
 		mi.global_transform = Transform3D(Basis(side, up, fwd), spot[0] + up * (beam_len * 0.5))
+
+
+# ---------------- showcase: a scripted fight that saves screenshots ----------------
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	sc_releases.append(action)
+
+
+func _hold(action: String, on: bool) -> void:
+	if on:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _shot(shot_name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(showcase_dir.path_join(shot_name + ".png"))
+	print("showcase: saved ", shot_name)
+
+
+func _showcase_step() -> void:
+	for a in sc_releases:
+		Input.action_release(a)
+	sc_releases.clear()
+	sc_frame += 1
+	var f := sc_frame
+	if f == 100:
+		_shot("01-shade-shrine")
+	elif f == 110:
+		# Walk out of the shade toward the husks.
+		_hold("move_right", true)
+	elif f == 200:
+		_shot("02-into-the-sun")
+	elif f == 230:
+		_hold("move_right", false)
+		player.global_position = Vector3(1.5, 0.1, 9.0)
+	elif f == 240:
+		_tap("lock")
+	elif f == 300:
+		_shot("03-locked-on")
+	elif f == 320:
+		_tap("light")
+	elif f == 331:
+		_shot("04-light-attack")
+	elif f == 345:
+		_tap("light")
+	elif f == 370:
+		_tap("heavy")
+	elif f == 390:
+		_shot("05-heavy-attack")
+	elif f == 430:
+		_tap("night")
+	elif f == 470:
+		_shot("06-night-box")
+	elif f == 560:
+		_tap("dodge")
+	elif f == 566:
+		_shot("07-dodge-roll")
+	elif f == 640:
+		_hold("block", true)
+	elif f == 700:
+		_shot("08-blocking")
+		_hold("block", false)
+	elif f == 760:
+		cam.dist = 42.0
+		_set_res(false)
+	elif f == 830:
+		_shot("09-overview-full-res")
+		cam.dist = 21.0
+		_set_res(true)
+	elif f == 1400:
+		print("showcase: done")
+		get_tree().quit()
+	# Catch an enemy telegraph the first time one is clearly winding up.
+	if not sc_telegraph_taken and f > 240:
+		for h in husks:
+			if h.state == 2 and h.frame >= 16.0:
+				sc_telegraph_taken = true
+				_shot("10-enemy-telegraph")
+				break
