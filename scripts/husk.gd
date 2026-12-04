@@ -394,7 +394,7 @@ func _break() -> void:
 	Game.play("posture_break", 2.0, 0.0)
 	Game.rumble(0.7, 0.9, 0.3)
 	Game.main.slowmo(0.3, 0.25)
-	Game.main.flash(Color(1.0, 0.9, 0.6), 0.3)
+	Game.main.flash(Color(1.0, 0.9, 0.6), 0.16)
 	Game.fx.spark(global_position + Vector3(0, 1.3 * size_scale, 0), Color(1.0, 0.85, 0.3), 40, 1.3)
 	Game.main.event("Posture broken - strike now")
 

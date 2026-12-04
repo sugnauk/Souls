@@ -9,7 +9,7 @@ const Game = preload("res://scripts/game.gd")
 
 var target: Node3D = null
 var dir := Vector3(-0.55, 1.0, 1.15).normalized()   # from the focus point toward the camera
-var dist := 21.0
+var dist := 18.0
 var base_fov := 34.0
 var focus := Vector3.ZERO
 var title_pos := Vector3.ZERO
@@ -42,8 +42,8 @@ func _process(delta: float) -> void:
 			want_fov = 50.0
 		"rest":
 			var toward := Vector3(Game.sun_dir.x, 0, Game.sun_dir.z).normalized()
-			var p := target.global_position - toward * 4.2 + Vector3(0, 1.4, 0) + toward.cross(Vector3.UP) * 1.2
-			var look := target.global_position + toward * 25.0 + Vector3(0, 4.5, 0)
+			var p := target.global_position - toward * 4.0 + Vector3(0, 1.9, 0) + toward.cross(Vector3.UP) * 2.6
+			var look := target.global_position + toward * 14.0 + Vector3(0, 2.6, 0)
 			want_xf = Transform3D(Basis.looking_at(look - p, Vector3.UP), p)
 			want_fov = 46.0
 		_:

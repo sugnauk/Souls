@@ -416,7 +416,7 @@ func _state_finisher(delta: float) -> void:
 		Game.play("finisher", 3.0, 0.0)
 		Game.fx.spark(tp, Color(1.0, 0.85, 0.4), 50, 1.6)
 		Game.fx.slash(tp, _fwd(), Color(1.0, 0.9, 0.6), 4.0)
-		Game.main.flash(Color(1.0, 0.92, 0.75), 0.55)
+		Game.main.flash(Color(1.0, 0.92, 0.75), 0.28)
 		Game.main.slowmo(0.3, 0.35)
 	if frame >= 40:
 		_enter(S.FREE)
@@ -443,7 +443,7 @@ func take_hit(attacker, dmg: float, posture: float, perilous: bool) -> String:
 			var spot := _chest() + to.normalized() * 0.6
 			Game.fx.spark(spot, Color(1.0, 0.88, 0.4), 34, 1.4)
 			Game.fx.slash(spot, to.cross(Vector3.UP), Color(1.0, 0.95, 0.7), 1.8)
-			Game.main.flash(Color(1.0, 0.95, 0.8), 0.18)
+			Game.main.flash(Color(1.0, 0.95, 0.8), 0.12)
 			Game.main.event("Deflect")
 			return "deflect"
 		st -= dmg * 1.3

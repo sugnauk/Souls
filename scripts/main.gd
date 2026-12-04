@@ -361,14 +361,14 @@ func _setup_world() -> void:
 	env.ambient_light_color = Color(0.44, 0.44, 0.72)
 	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.92
 	env.glow_enabled = not web
-	env.glow_intensity = 0.7
+	env.glow_intensity = 0.5
 	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.15
+	env.adjustment_saturation = 1.04
 	env.fog_enabled = true
 	env.fog_light_color = Color(1.0, 0.66, 0.42)
 	env.fog_density = 0.0022
@@ -484,7 +484,7 @@ func _build_level() -> void:
 	_deco(Figure.box(Vector3(1800, 0.1, 1800)), Vector3(0, -0.12, 0), Color(0.44, 0.44, 0.22))
 	_deco(Figure.box(Vector3(3.2, 0.06, 30)), Vector3(0, 0.03, 8), Color(0.74, 0.6, 0.38))
 	for i in 9:
-		_deco(Figure.box(Vector3(1.2, 0.08, 0.8)), Vector3(randf_range(-0.8, 0.8), 0.05, -5.0 + i * 3.1), Color(0.6, 0.57, 0.52), Vector3(0, randf_range(-0.3, 0.3), 0))
+		_deco(Figure.box(Vector3(1.2, 0.08, 0.8)), Vector3(randf_range(-0.8, 0.8), 0.05, -5.0 + i * 3.1), Color(0.72, 0.6, 0.45), Vector3(0, randf_range(-0.3, 0.3), 0))
 
 	# Torii gate
 	_block(Vector3(0.45, 5.2, 0.45), Vector3(-2.3, 2.6, -2), verm)
@@ -561,7 +561,7 @@ func _build_level() -> void:
 			lantern.bottom_radius = 0.18
 			lantern.height = 0.42
 			lantern.radial_segments = 8
-			_deco(lantern, lp + Vector3(0, 1.75, 0), Color(1, 0.8, 0.5)).material_override = _glow(Color(1.0, 0.62, 0.3), 3.0)
+			_deco(lantern, lp + Vector3(0, 1.75, 0), Color(1, 0.8, 0.5)).material_override = _glow(Color(1.0, 0.42, 0.18), 2.2)
 			if i % 2 == 0 and side > 0:
 				var ll := OmniLight3D.new()
 				ll.light_color = Color(1.0, 0.6, 0.3)
@@ -679,19 +679,22 @@ func _build_level() -> void:
 const GRASS_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-uniform vec3 base_col : source_color = vec3(0.30, 0.36, 0.13);
-uniform vec3 tip_col : source_color = vec3(0.92, 0.78, 0.38);
+uniform vec3 base_col : source_color = vec3(0.22, 0.28, 0.10);
+uniform vec3 tip_col : source_color = vec3(0.70, 0.62, 0.30);
+uniform vec3 tip_col2 : source_color = vec3(0.46, 0.52, 0.20);
 varying float h;
+varying float hue;
 void vertex() {
-	h = clamp(VERTEX.y / 0.55, 0.0, 1.0);
+	h = clamp(VERTEX.y / 0.45, 0.0, 1.0);
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	hue = 0.5 + 0.5 * sin(wp.x * 0.21 + sin(wp.z * 0.17) * 2.0);
 	float w = sin(TIME * 1.6 + wp.x * 0.35 + wp.z * 0.22) * 0.13 + sin(TIME * 3.3 + wp.x * 1.1) * 0.03;
 	VERTEX.x += w * h * h;
 	VERTEX.z += w * 0.5 * h * h;
 }
 void fragment() {
-	ALBEDO = mix(base_col, tip_col, h);
-	BACKLIGHT = vec3(0.5, 0.4, 0.15) * h;
+	ALBEDO = mix(base_col, mix(tip_col2, tip_col, hue), h);
+	BACKLIGHT = vec3(0.35, 0.28, 0.1) * h;
 }
 """
 
@@ -699,8 +702,8 @@ void fragment() {
 func _build_life() -> void:
 	# Grass that sways in the evening wind and glows where the sun catches the tips.
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.22, 0.55)
-	quad.center_offset = Vector3(0, 0.27, 0)
+	quad.size = Vector2(0.07, 0.45)
+	quad.center_offset = Vector3(0, 0.22, 0)
 	var sh := Shader.new()
 	sh.code = GRASS_SHADER
 	var gm := ShaderMaterial.new()
@@ -708,23 +711,23 @@ func _build_life() -> void:
 	var pts: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	while pts.size() < 9000:
+	while pts.size() < 24000:
 		var p := Vector3(rng.randf_range(-38, 38), 0, rng.randf_range(-17, 38))
 		if absf(p.x) < 2.0 and p.z > -7.0 and p.z < 24.0:
 			continue
 		if p.distance_to(shrine_pos) < 2.2:
 			continue
 		pts.append(p)
-		if rng.randf() < 0.5:
-			pts.append(p + Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2)))
+		for k in 2:
+			pts.append(p + Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = quad
 	mm.instance_count = pts.size()
 	for i in pts.size():
-		var s := rng.randf_range(0.7, 1.5)
+		var s := rng.randf_range(0.8, 1.4)
 		var near_boss: bool = pts[i].distance_to(boss_pos) < 12.0
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (2.4 if near_boss else 1.0), s))
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * (1.7 if near_boss else 1.0), s))
 		mm.set_instance_transform(i, Transform3D(b, pts[i]))
 	var grass := MultiMeshInstance3D.new()
 	grass.multimesh = mm

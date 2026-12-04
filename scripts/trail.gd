@@ -6,7 +6,7 @@ const Game = preload("res://scripts/game.gd")
 
 var pts: Array = []          # each entry: [base, tip, age]
 var color := Color(1.0, 0.86, 0.55)
-var life := 0.18
+var life := 0.22
 var im := ImmediateMesh.new()
 var mat := StandardMaterial3D.new()
 

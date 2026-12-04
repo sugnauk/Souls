@@ -72,8 +72,8 @@ static func build(owner_node: Node3D, cloth: Color, skin: Color, kind: String) -
 
 	var hat := CylinderMesh.new()
 	hat.top_radius = 0.02
-	hat.bottom_radius = 0.95 if kind == "scarecrow" else 0.72
-	hat.height = 0.36 if kind == "scarecrow" else 0.3
+	hat.bottom_radius = 0.6 if kind == "scarecrow" else 0.72
+	hat.height = 0.42 if kind == "scarecrow" else 0.3
 	hat.radial_segments = 8
 	hat.rings = 1
 	part(body, hat, mat(Color(0.84, 0.7, 0.45)), Vector3(0, 1.6, 0))
