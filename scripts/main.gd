@@ -35,8 +35,8 @@ func _ready() -> void:
 	_setup_input()
 	_setup_world()
 	_build_level()
-	if OS.has_feature("web"):
-		_build_fake_beams()   # the web renderer has no volumetric fog
+	# The web renderer has no volumetric fog. Drawn shafts (_build_fake_beams) read as solid slabs
+	# with a sun this low, so they're switched off until they're reworked.
 
 	player = PlayerScript.new()
 	player.name = "NightBearer"

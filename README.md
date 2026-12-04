@@ -7,7 +7,7 @@
 
 Every push to `main` rebuilds both automatically with GitHub Actions (`.github/workflows/build.yml`).
 The downloads use Godot's Forward+ renderer with real volumetric sunbeams. The browser build uses the
-web-compatible renderer, so its sunbeams are drawn shafts of light instead.
+web-compatible renderer, which has no volumetric fog, so it has no sunbeams for now.
 
 A grey-box Godot 4 prototype for testing how the Night-Bearer **feels** to move and fight. It's set in a small corner of the Ashigara Paddies, seen through the fixed corner camera with the 64-bit look. Everything is placeholder geometry built in code. There are no art assets.
 
