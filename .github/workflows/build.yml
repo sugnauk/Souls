@@ -51,6 +51,14 @@ jobs:
       - name: Import project
         run: timeout 300 ~/godot-bin/godot --headless --editor --quit || true
 
+      - name: Smoke test (run the game for a few seconds, fail on any script error)
+        run: |
+          timeout 120 ~/godot-bin/godot --headless --quit-after 600 2>&1 | tee run.log || true
+          if grep -nE "SCRIPT ERROR|Parse Error|Invalid call|Invalid access|Invalid assignment|Invalid operands" run.log; then
+            echo "::error::The game reported script errors while running. See the log above."
+            exit 1
+          fi
+
       - name: Export Web, Windows and Linux
         run: |
           out="$RUNNER_TEMP/build"
