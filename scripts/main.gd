@@ -211,6 +211,7 @@ func _setup_world() -> void:
 	var h := Vector3(-0.92, 0.0, -0.38).normalized()
 	Game.sun_dir = (h * cos(e) + Vector3.UP * sin(e)).normalized()
 
+	var web := OS.has_feature("web")   # the web renderer is brighter and has no volumetric fog
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -227,7 +228,7 @@ func _setup_world() -> void:
 	env.ambient_light_color = Color(0.44, 0.44, 0.72)
 	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = not web
 	env.glow_intensity = 0.6
 	env.fog_enabled = true
 	env.fog_light_color = Color(1.0, 0.66, 0.42)
@@ -245,7 +246,7 @@ func _setup_world() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.72, 0.46)
-	sun.light_energy = 1.6
+	sun.light_energy = 1.15 if web else 1.6
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	sun.light_volumetric_fog_energy = 1.8
@@ -440,7 +441,7 @@ func _build_night_visuals() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_BACK
 	m.no_depth_test = false
-	m.albedo_color = Color(0.42, 0.48, 1.0, 1.0)
+	m.albedo_color = Color(0.66, 0.7, 1.0, 1.0) if OS.has_feature("web") else Color(0.42, 0.48, 1.0, 1.0)
 	night_sphere.material_override = m
 	night_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	night_sphere.visible = false
@@ -471,7 +472,7 @@ const BEAM_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(1.0, 0.74, 0.44, 1.0);
-uniform float strength = 0.22;
+uniform float strength = 0.06;
 void fragment() {
 	float along = smoothstep(0.0, 0.35, UV.y) * smoothstep(1.0, 0.65, UV.y);
 	float core = pow(abs(dot(NORMAL, VIEW)), 2.0);
@@ -492,8 +493,8 @@ func _build_fake_beams() -> void:
 	for spot in spots:
 		var beam_len := 22.0
 		var c := CylinderMesh.new()
-		c.top_radius = spot[1] * 1.8
-		c.bottom_radius = spot[1]
+		c.top_radius = spot[1] * 1.1
+		c.bottom_radius = spot[1] * 0.6
 		c.height = beam_len
 		c.radial_segments = 10
 		c.rings = 1
