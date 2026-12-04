@@ -71,6 +71,7 @@ jobs:
           test -f "$out/linux/TenThousandSunsets.x86_64"
           (cd "$out/windows" && zip -qr "$out/TenThousandSunsets-Windows.zip" .)
           (cd "$out/linux" && chmod +x TenThousandSunsets.x86_64 && zip -qr "$out/TenThousandSunsets-Linux.zip" .)
+          (cd "$out/web" && zip -qr "$out/TenThousandSunsets-Web.zip" .)
           echo "OUT=$out" >> "$GITHUB_ENV"
 
       - name: Upload browser build for Pages
@@ -94,6 +95,7 @@ jobs:
           gh release create latest \
             "$OUT/TenThousandSunsets-Windows.zip" \
             "$OUT/TenThousandSunsets-Linux.zip" \
+            "$OUT/TenThousandSunsets-Web.zip" \
             --title "Latest playable build" \
             --notes "Built automatically from ${GITHUB_SHA::7}. Play in the browser: https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" \
             --target "$GITHUB_SHA" \
